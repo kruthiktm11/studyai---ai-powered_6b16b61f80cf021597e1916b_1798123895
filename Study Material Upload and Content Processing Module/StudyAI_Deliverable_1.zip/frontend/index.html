@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyAI | Material Upload</title>
+  <style>
+    :root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}.top{background:#132b52;color:white;padding:22px max(5vw,20px)}
+    .top h1{margin:0 0 5px;font-size:25px}.top p{margin:0;color:#cbd8ed}
+    main{max-width:980px;margin:30px auto;padding:0 18px}.card{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:20px;box-shadow:0 6px 20px #19345b0a}
+    h2{font-size:19px;margin:0 0 18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    label{display:block;font-weight:650;font-size:14px;margin:0 0 7px}
+    input,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+    textarea{min-height:145px;resize:vertical}.wide{grid-column:1/-1}
+    button{border:0;background:#2563eb;color:white;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.muted{color:#64748b;font-size:13px}
+    .status{margin-top:14px;padding:12px;border-radius:9px;display:none;white-space:pre-wrap}
+    .ok{display:block;background:#ecfdf5;color:#166534}.bad{display:block;background:#fef2f2;color:#991b1b}
+    .item{border-top:1px solid #e2e8f0;padding:14px 0}.item:first-child{border-top:0}
+    .id{font-family:monospace;color:#2563eb}.preview{white-space:pre-wrap;background:#f8fafc;padding:12px;border-radius:8px;margin-top:8px;max-height:150px;overflow:auto;font-size:13px}
+    @media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+  </style>
+</head>
+<body>
+<header class="top"><h1>StudyAI</h1><p>AI-powered personalized learning · Study material library</p></header>
+<main>
+  <section class="card">
+    <h2>Upload and process study material</h2>
+    <form id="materialForm" class="grid">
+      <div><label for="title">Material title</label><input id="title" name="title" placeholder="e.g. DBMS Unit 1 Notes"></div>
+      <div><label for="subject">Subject / topic *</label><input id="subject" name="subject" required placeholder="e.g. Database Management Systems"></div>
+      <div class="wide"><label for="file">Choose a document (PDF, DOCX or TXT; max 10 MB)</label><input id="file" name="file" type="file" accept=".pdf,.docx,.txt"></div>
+      <div class="wide"><label for="text">Or paste study text</label><textarea id="text" name="text" placeholder="Paste lecture notes here. You can also upload a file above."></textarea></div>
+      <div class="wide"><button id="submitBtn" type="submit">Process and save material</button><p class="muted">Upload a file or paste at least 10 characters of study content.</p></div>
+    </form>
+    <div id="status" class="status" role="status"></div>
+  </section>
+  <section class="card">
+    <h2>Saved study materials</h2>
+    <div id="materials"><p class="muted">Loading materials…</p></div>
+  </section>
+</main>
+<script>
+const form=document.getElementById('materialForm'), statusBox=document.getElementById('status');
+const materialsBox=document.getElementById('materials'), submitBtn=document.getElementById('submitBtn');
+function showStatus(message,ok){statusBox.textContent=message;statusBox.className='status '+(ok?'ok':'bad')}
+async function loadMaterials(){
+  try{
+    const r=await fetch('/api/materials'); const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Could not load materials');
+    materialsBox.innerHTML='';
+    if(!data.materials.length){materialsBox.innerHTML='<p class="muted">No materials saved yet.</p>';return}
+    data.materials.forEach(m=>{
+      const article=document.createElement('article'); article.className='item';
+      const heading=document.createElement('strong'); heading.textContent=m.title+' · '+m.subject;
+      const meta=document.createElement('p'); meta.className='muted';
+      meta.textContent=m.material_id+' | '+m.source_type+' | '+new Date(m.created_at).toLocaleString();
+      const preview=document.createElement('div'); preview.className='preview';
+      preview.textContent=(m.content||'').slice(0,700)+(m.content&&m.content.length>700?'…':'');
+      const del=document.createElement('button'); del.type='button'; del.textContent='Delete'; del.style.background='#b91c1c';
+      del.addEventListener('click',async()=>{if(!confirm('Delete this material?'))return;const resp=await fetch('/api/materials/'+encodeURIComponent(m.material_id),{method:'DELETE'});const result=await resp.json();if(!resp.ok){showStatus(result.error||'Delete failed',false);return}loadMaterials()});
+      article.append(heading,meta,preview,del); materialsBox.append(article);
+    });
+  }catch(e){materialsBox.textContent=e.message}
+}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();submitBtn.disabled=true;submitBtn.textContent='Processing…';statusBox.className='status';
+  try{
+    const body=new FormData(form);
+    const r=await fetch('/api/materials',{method:'POST',body});const data=await r.json();
+    if(!r.ok)throw new Error(data.error||'Processing failed');
+    showStatus('Material saved successfully. ID: '+data.material.material_id+' | Storage: '+data.material.storage,true);
+    form.reset();await loadMaterials();
+  }catch(err){showStatus(err.message,false)}
+  finally{submitBtn.disabled=false;submitBtn.textContent='Process and save material'}
+});
+loadMaterials();
+</script>
+</body>
+</html>
