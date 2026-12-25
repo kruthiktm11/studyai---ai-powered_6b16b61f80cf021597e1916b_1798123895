@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*-service-account*.json
+firebase-service-account.json
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/materials.json
