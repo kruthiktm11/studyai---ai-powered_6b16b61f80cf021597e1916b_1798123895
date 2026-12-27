@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyAI | Adaptive Study Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<header class="top"><div><span class="eyebrow">STUDYAI • PERSONAL LEARNING</span><h1>Adaptive Study Planner</h1><p>Build a weekly plan, track results, and focus on topics that need attention.</p></div><span class="pill">Deliverable 4</span></header>
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<section class="messages">{% for category,message in messages %}<div class="notice {{category}}">{{message}}</div>{% endfor %}</section>{% endif %}{% endwith %}
+<section class="stats">
+<div class="stat"><span>Study materials</span><strong>{{ materials|length }}</strong></div>
+<div class="stat"><span>Quiz attempts shown</span><strong>{{ results|length }}</strong></div>
+<div class="stat"><span>Topics needing focus</span><strong>{{ weak_topics|length }}</strong></div>
+<div class="stat"><span>Plan duration</span><strong>7 days</strong></div>
+</section>
+<div class="grid">
+<section class="panel">
+<h2>1. Upload study material</h2><p class="muted">Upload notes or a textbook extract. PDF, TXT and Markdown are supported.</p>
+<form action="{{url_for('upload')}}" method="post" enctype="multipart/form-data">
+<input type="file" name="material" accept=".pdf,.txt,.md" required><button>Upload and extract topics</button></form>
+{% if materials %}<h3>Uploaded files</h3><ul class="compact">{% for m in materials %}<li><b>{{m.filename}}</b><small>{{m.uploaded_at}}</small><p class="tags">{% for t in m.topics|tojson|safe|replace('[','')|replace(']','')|replace('"','')|replace(',',' ·') %}{% endfor %}{{m.topics}}</p></li>{% endfor %}</ul>{% else %}<p class="empty">No study material uploaded yet. You can still generate a sample plan.</p>{% endif %}
+</section>
+<section class="panel">
+<h2>2. Generate your 7-day plan</h2><p class="muted">The planner prioritises weak topics from your saved quiz performance.</p>
+<form action="{{url_for('generate_plan')}}" method="post" class="stack">
+<label>Study hours per day<input type="number" name="hours_per_day" min="0.5" max="12" step="0.5" value="2" required></label>
+<label>Optional examination date<input type="date" name="exam_date"></label>
+<button>Generate adaptive study plan</button>
+</form>
+<p class="hint">AI mode: Groq is used when a valid API key is configured. Otherwise, a local rule-based planner works without an API key.</p>
+</section>
+</div>
+<section class="panel">
+<div class="section-head"><div><h2>3. Your weekly schedule</h2><p class="muted">A practical sequence of study, practice and revision.</p></div></div>
+{% if plan %}<div class="days">{% for day in plan %}<article class="day"><span class="daynum">{{day.day}}</span><h3>{{day.focus}}</h3><ul>{% for task in day.tasks %}<li>{{task}}</li>{% endfor %}</ul><div class="revision">{{day.revision}}</div><small>{{day.hours}} hours planned</small></article>{% endfor %}</div>{% else %}<p class="empty">Your schedule will appear here after you generate it.</p>{% endif %}
+</section>
+<div class="grid">
+<section class="panel">
+<h2>4. Record quiz performance</h2><p class="muted">Enter results from Deliverable 3 or any practice quiz.</p>
+<form action="{{url_for('add_result')}}" method="post" class="stack">
+<label>Topic<input name="topic" maxlength="80" placeholder="e.g. Data Structures" required></label>
+<div class="two"><label>Score<input type="number" name="score" min="0" step="any" required></label><label>Total marks<input type="number" name="total" min="0.01" step="any" value="10" required></label></div>
+<button>Save quiz result</button>
+</form>
+</section>
+<section class="panel">
+<h2>5. Performance analytics</h2><p class="muted">Average percentage by topic across recorded attempts.</p>
+{% if analytics %}<canvas id="performanceChart" height="190"></canvas>{% else %}<p class="empty">Save a quiz result to populate the chart.</p>{% endif %}
+</section>
+</div>
+<section class="panel">
+<h2>Weak-topic indicators</h2><p class="muted">Topics with an average below 60% are marked for revision.</p>
+{% if analytics %}<div class="topic-list">{% for row in analytics %}<div class="topic-row"><span>{{row.topic}}</span><div class="track"><i style="width:{{[row.pct,100]|min}}%"></i></div><b>{{row.pct}}%</b>{% if row.pct < 60 %}<span class="weak">Needs revision</span>{% else %}<span class="good">On track</span>{% endif %}</div>{% endfor %}</div>{% else %}<p class="empty">No performance data yet.</p>{% endif %}
+</section>
+<section class="panel">
+<h2>Recent quiz history</h2>
+{% if results %}<div class="table-wrap"><table><thead><tr><th>Topic</th><th>Score</th><th>Date</th></tr></thead><tbody>{% for r in results %}<tr><td>{{r.topic}}</td><td>{{r.score}} / {{r.total}} ({{(r.score*100/r.total)|round(1)}}%)</td><td>{{r.taken_at}}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">Your saved quiz attempts will be listed here.</p>{% endif %}
+</section>
+<footer>StudyAI • Adaptive Study Scheduling and Performance Analytics Dashboard</footer>
+</main>
+{% if analytics %}<script>
+const rows = {{ analytics|map(attribute='topic')|list|tojson }};
+const values = {{ analytics|map(attribute='pct')|list|tojson }};
+new Chart(document.getElementById('performanceChart'), {
+ type:'bar', data:{labels:rows,datasets:[{label:'Average score (%)',data:values,borderWidth:1}]},
+ options:{responsive:true,scales:{y:{beginAtZero:true,max:100}},plugins:{legend:{display:false}}}
+});
+</script>{% endif %}
+</body></html>
