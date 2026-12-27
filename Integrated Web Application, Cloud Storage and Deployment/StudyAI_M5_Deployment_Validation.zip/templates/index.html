@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>StudyAI | Study planner</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="/">StudyAI</a><span class="tag">Adaptive learning workspace</span><span id="health" class="health">Checking service…</span></div></header>
+<main class="wrap">
+  <section class="hero"><p class="eyebrow">PLAN · PRACTISE · IMPROVE</p><h1>Your study progress, <em>made clearer.</em></h1><p>Create a focused revision plan, record quiz results and review your progress in one place.</p></section>
+  <div class="grid">
+    <section class="panel">
+      <h2>Build a study schedule</h2><label for="topics">Topics (comma separated)</label><input id="topics" value="Networks, DBMS, Operating Systems">
+      <label for="days">Number of days</label><input id="days" type="number" min="1" max="30" value="7">
+      <label for="weak">Topics needing extra practice</label><input id="weak" placeholder="e.g. DBMS">
+      <button id="makePlan">Generate schedule</button><div id="schedule" class="results" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <h2>Record a quiz result</h2><label for="quizTopic">Topic</label><input id="quizTopic" placeholder="e.g. DBMS">
+      <div class="two"><div><label for="correct">Correct answers</label><input id="correct" type="number" min="0" value="8"></div><div><label for="total">Total questions</label><input id="total" type="number" min="1" value="10"></div></div>
+      <button id="saveQuiz">Save quiz result</button><p id="quizMessage" class="message" aria-live="polite"></p>
+    </section>
+    <section class="panel wide">
+      <div class="panel-head"><div><h2>Performance analytics</h2><p class="muted">Average quiz score by topic</p></div><button class="secondary" id="refresh">Refresh</button></div>
+      <div class="stats"><div><span id="average">0%</span><small>Overall average</small></div><div><span id="attempts">0</span><small>Quiz attempts</small></div></div>
+      <div id="analytics" class="bars"><p class="muted">No quiz results yet. Record a quiz to see your progress.</p></div>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap">StudyAI · M5 deployment and validation build</div></footer>
+<script src="/static/app.js"></script>
+</body></html>
